@@ -1,0 +1,4 @@
+preview/
+_site/
+__pycache__/
+.env

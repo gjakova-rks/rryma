@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rryma · Kosovo electricity</title>
+<meta name="description" content="Rryma: how much electricity Kosovo imports and exports, hour by hour – megawatts per border, day-ahead prices and the estimated import bill.">
+<meta property="og:title" content="Rryma – Sa rrymë importon Kosova, dhe sa e paguajmë">
+<meta property="og:url" content="https://rryma.info/">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a public utility bulletin – sober, exact, numbers first.
+   IDEA: a grid operator's border board: Kosovo as a node, its four interconnectors as live lines.
+   PICTURE: the board for the latest hour – arrows and MW on each border, net position in the node.
+   COLOUR and TYPE: night-ink hero band, white page; orange = into Kosovo (cost), blue = out (earnings), flag gold marks Kosovo. Archivo + Source Sans 3.
+   LAYOUT: finding as headline beside the board, then period controls, key figures, three aligned charts, borders, tables, method. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111317);--ink:light-dark(#16181d,#eceef2);--mut:light-dark(#5b606b,#a3a8b3);--rule:light-dark(#e2e4e9,#2b2f37);--soft:light-dark(#f3f4f7,#1b1e24);--imp:light-dark(#e4572e,#f0703f);--exp:light-dark(#244aa5,#6b8ff0);--acc:light-dark(#244aa5,#8aa6f5);--band:#121a2c;--gold:#d0a650}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3,.num{font-family:Archivo,system-ui,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.2vw,34px);font-weight:800}h3{font-size:19px;font-weight:600;margin:28px 0 6px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.mut{color:var(--mut)}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{--ink:#f2f3f6;--mut:#a9b0c0;--imp:#f0703f;--exp:#6b8ff0;--rule:#2a3550;--acc:#8aa6f5;background:var(--band);color:var(--ink)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px max(5vw,16px);max-width:calc(1240px + 10vw);margin:0 auto}
+.brand{font:800 20px Archivo,sans-serif;display:flex;align-items:center;gap:10px}.brand small{font:400 15px "Source Sans 3",sans-serif;color:var(--mut);margin-left:6px}@media(max-width:640px){.brand small{display:none}}.brand i{width:12px;height:12px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px #d0a65033}
+.lang{display:flex;border:1px solid var(--rule);border-radius:22px;padding:3px}.lang button{border:0;background:none;min-width:48px;min-height:38px;border-radius:19px;font-weight:600}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--band)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"board lede";gap:clamp(20px,4vw,56px);align-items:center;padding:8px max(5vw,16px) clamp(32px,4vw,56px);max-width:calc(1240px + 10vw);margin:0 auto}
+.hero{grid-template-areas:"board head" "board stats";align-items:end}.head{grid-area:head}.stats{grid-area:stats;align-self:start}.board{grid-area:board;min-height:clamp(290px,34vw,420px);align-self:center}
+h1{font-size:clamp(34px,4.6vw,52px);font-weight:800;margin:6px 0 12px}
+#sub{font-size:19px;max-width:34ch}
+.now{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px;margin:0;border-top:1px solid var(--rule);padding-top:16px}
+.now dt{font-size:14px;color:var(--mut)}.now dd{margin:2px 0 0;font:600 21px Archivo,sans-serif;white-space:nowrap}
+.note{font-size:14px;color:var(--mut);margin:16px 0 0}
+.board text{font-family:Archivo,sans-serif;fill:var(--ink)}.board .nm{font-size:13px;font-weight:600}.board .pl{font-size:13px;font-weight:600}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "board" "stats"}}
+.warn{display:flex;gap:12px;align-items:flex-start;background:#fbb31522;border-bottom:1px solid #fbb31566;padding:14px max(5vw,16px);font-size:16px}
+.warn b{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fbb315;color:#16181d;font:800 15px Archivo,sans-serif}
+</style>
+<header class="top">
+  <nav class="bar" aria-label="Site">
+    <span class="brand"><i></i><span data-t="brand">Rryma</span><small data-t="tag">How much electricity Kosovo imports, and what we pay</small></span>
+    <span class="lang" role="group" aria-label="Language"><button data-l="sq" aria-pressed="false">SQ</button><button data-l="en" aria-pressed="true">EN</button></span>
+  </nav>
+  <div class="hero">
+    <div class="head">
+      <p id="asof" class="mut" style="margin:0"></p>
+      <h1 id="hl" data-t="loading">Loading the latest hour…</h1>
+      <p id="sub" style="margin:0"></p>
+    </div>
+    <div class="stats"><dl class="now" id="now"></dl><p class="note" id="upd"></p></div>
+    <figure class="fig board" id="board" style="margin:0"><svg role="img" aria-label="Power flows on Kosovo's four borders in the latest hour"></svg></figure>
+  </div>
+</header>
+<div class="warn" id="sample" hidden><b>!</b><span data-t="sample"></span></div>
+
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;padding-block:20px;border-bottom:1px solid var(--rule)}
+.chips,.seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chips button,.seg button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--rule);background:var(--bg);font-weight:600;font-size:16px;white-space:nowrap}
+.chips button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg span{font-size:15px;color:var(--mut);margin-right:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:26px 32px;margin-top:24px}
+.kpi{border-top:4px solid var(--ink);padding-top:10px}.kpi h3{font:600 15px "Source Sans 3",sans-serif;color:var(--mut);margin:0}
+.kpi .num{display:block;font-size:clamp(28px,3vw,36px);font-weight:800;margin:6px 0 4px;white-space:nowrap}.kpi p{margin:0;font-size:15px;color:var(--mut)}
+.kpi.imp{border-top-color:var(--imp)}.kpi.exp{border-top-color:var(--exp)}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px}.kpi .num{font-size:24px}.kpi p{font-size:14px}.seg span{flex-basis:100%}}
+</style>
+<div class="wrap" style="max-width:none"><div class="band ctl">
+  <div class="chips" id="periods" role="group" aria-label="Period"></div>
+  <div class="seg" id="basis" role="group"><span data-t="basis">Price basis</span><button data-b="k" data-t="bK">Kosovo (ALPEX)</button><button data-b="h" data-t="bH">Hungary (HUPX)</button></div>
+</div></div>
+<section class="band"><div class="wrap">
+  <h2 id="perTitle"></h2>
+  <p class="mut" id="perSub" style="margin:8px 0 0"></p>
+  <div class="kpis" id="kpis"></div>
+</div></section>
+
+<style>
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px;margin:14px 0 0}.legend span{display:flex;align-items:center;gap:8px}
+.sw{width:14px;height:14px;border-radius:3px;display:inline-block}.sw.imp{background:var(--imp)}.sw.exp{background:var(--exp)}
+.fig.short{min-height:190px}
+.fig .grid{stroke:var(--rule)}.fig .base{stroke:var(--mut)}.fig .yl{fill:var(--mut);font-size:12px;text-anchor:end}.fig .xl{fill:var(--mut);font-size:12px}
+.fig .hl{fill:var(--ink);opacity:.07}.fig .cx{stroke:var(--mut);stroke-dasharray:3 3}
+.tip{position:absolute;z-index:2;pointer-events:none;background:var(--bg);border:1px solid var(--rule);box-shadow:0 6px 20px #0002;border-radius:8px;padding:8px 11px;font-size:14px;line-height:1.4;white-space:nowrap}
+.tip>*{display:block}.tip b{font-weight:600;margin-bottom:2px}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 data-t="flowT">Net flow</h2>
+  <p class="mut" style="margin:8px 0 0;max-width:70ch" id="flowS"></p>
+  <div class="legend"><span><i class="sw imp"></i><span data-t="legImp">Into Kosovo · cost</span></span><span><i class="sw exp"></i><span data-t="legExp">Out of Kosovo · earnings</span></span></div>
+  <h3 id="flowU"></h3>
+  <figure class="fig" id="fFlow" style="margin:0"><svg></svg><div class="tip" hidden></div></figure>
+  <h3 data-t="priceT">Day-ahead price, €/MWh</h3>
+  <figure class="fig short" id="fPrice" style="margin:0"><svg></svg><div class="tip" hidden></div></figure>
+  <h3 data-t="billT">Money lost (−) or earned (+), estimated, €</h3>
+  <figure class="fig short" id="fBill" style="margin:0"><svg></svg><div class="tip" hidden></div></figure>
+</div></section>
+
+<style>
+.brows{margin-top:22px;display:grid;gap:14px}
+.brow{display:grid;grid-template-columns:11em minmax(0,1fr) minmax(0,1fr);align-items:center;gap:0 4px}
+.brow .nm{font-weight:600;line-height:1.2}.brow .nm small{display:block;font-weight:400;color:var(--mut);font-size:14px}
+.bb{position:relative;height:30px;font-size:15px;white-space:nowrap;--k:calc(100% - 84px)}
+.bb i{position:absolute;top:4px;height:22px;width:calc(var(--k) * var(--w))}.bb span{position:absolute;top:3px}
+.bb.out i{right:0;background:var(--exp);border-radius:4px 0 0 4px}.bb.out span{right:calc(var(--k) * var(--w) + 7px)}
+.bb.in i{left:0;background:var(--imp);border-radius:0 4px 4px 0}.bb.in span{left:calc(var(--k) * var(--w) + 7px)}
+.bhead{font-size:14px;color:var(--mut)}.bhead .out{text-align:right;padding-right:6px}.bhead .in{padding-left:6px}
+@media(max-width:600px){.brow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.brow .nm{grid-column:1/-1;margin-bottom:4px}.bhead>span:first-child{display:none}}
+</style>
+<section class="band" style="background:var(--soft)"><div class="wrap">
+  <h2 data-t="bordT">Border by border</h2>
+  <p class="mut" style="margin:8px 0 0;max-width:70ch" data-t="bordS"></p>
+  <div class="brows" id="brows"></div>
+</div></section>
+
+<style>
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:9px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mut);font-size:14px;vertical-align:bottom}th:first-child,td:first-child{text-align:left}
+tbody tr:hover{background:var(--soft)}
+.more{margin-top:14px;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--rule);background:var(--bg);font-weight:600}
+</style>
+<section class="band"><div class="wrap">
+  <h2 data-t="monT">Month by month</h2>
+  <div class="scroll" style="margin-top:18px"><table id="tMon"></table></div>
+  <button class="more" id="moreMon"></button>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 data-t="hrT">Hour by hour, last 48 hours</h2>
+  <p class="mut" style="margin:8px 0 0" data-t="hrS"></p>
+  <div class="scroll" style="margin-top:18px;max-height:560px;overflow-y:auto"><table id="tHr"></table></div>
+</div></section>
+
+<style>
+.method{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px 56px;border-top:1px solid var(--rule)}
+.method ol{padding-left:1.3em;margin:14px 0 0;max-width:68ch}.method li{margin-bottom:10px}
+.method ul{list-style:none;padding:0;margin:14px 0 0}.method ul li{padding:7px 0;border-bottom:1px solid var(--rule)}
+a{color:var(--acc)}footer{padding:22px max(5vw,16px) 40px;font-size:14px;color:var(--mut);text-align:center}
+@media(max-width:760px){.method{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap method">
+  <div><h2 data-t="methT">How the numbers are made</h2><ol id="meth"></ol></div>
+  <div><h2 data-t="srcT">Sources and downloads</h2><ul id="src"></ul></div>
+</div></section>
+<footer data-t="foot">rryma.info · Data: ENTSO-E Transparency Platform. Prices and the bill are estimates.</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const BS=['al','mk','me','rs'];
+const T={
+en:{brand:'Rryma',tag:'How much electricity Kosovo imports, and what we pay',loading:'Loading the latest hour…',hImp:'Kosovo is importing {v}',hExp:'Kosovo is exporting {v}',hBal:'Kosovo is in balance',
+subImp:'At {p} per MWh, about {c} is leaving Kosovo this hour to pay for imports.',subExp:'At {p} per MWh, exports are bringing about {c} into Kosovo this hour.',subNoP:'No price is published for this hour yet.',
+asof:'Hour {h}, {d} · Kosovo time',nowPrice:'Day-ahead price',nowCost:'Money lost this hour',nowEarn:'Money earned this hour',nowLoad:'Consumption',nowGen:'Domestic generation',nowShare:'Imports cover',shareV:'{v} of demand',nowTom:'Tomorrow, average price',
+updated:'Data updated {t}. ENTSO-E figures for Kosovo can arrive a few hours late.',
+sample:'Preview with invented sample data – these are not real figures. Once connected to ENTSO-E, the site fills itself with real data every hour.',
+p24h:'24 hours',p7d:'7 days',p30d:'30 days',p90d:'90 days',p12m:'12 months',pytd:'This year',pall:'All',
+t24h:'The last 24 hours',t7d:'The last 7 days',t30d:'The last 30 days',t90d:'The last 90 days',t12m:'The last 12 months',tytd:'This year so far',tall:'Everything since {d}',
+basis:'Price basis',bK:'Kosovo (ALPEX)',bH:'Hungary (HUPX)',
+kImp:'Net imports',kExp:'Net exports',kBill:'Spent on imports (est.)',kEarn:'Earned from exports (est.)',kNet:'Net balance (est.)',kPrice:'Average price',kShare:'Imports as share of consumption',kPeak:'Peak import',
+vs:'{a} vs previous period',vsY:'{a} vs same period last year',paid:'Imports paid {p}/MWh on average',ofCons:'of {e} consumed',netDef:'Export earnings minus import spending',noPeak:'No net imports',
+impHours:'Kosovo was a net importer in {a} of {b} hours ({c}).',
+flowS:'Energy coming into Kosovo (up) or leaving it (down), summed over all four borders.',legImp:'Into Kosovo · cost',legExp:'Out of Kosovo · earnings',flowT:'Net flow',
+uMW:'Net flow, MW per hour',uMWh:'Net flow, MWh per {g}',uGWh:'Net flow, GWh per {g}',gd:'day',gm:'month',
+priceT:'Day-ahead price, €/MWh',billT:'Money lost (−) or earned (+), estimated, €',
+bordT:'Border by border',bordS:'Physical flows on each interconnector. They include power passing through Kosovo, so they add up to more than the net figures above.',bOut:'← Out of Kosovo',bIn:'Into Kosovo →',bNet:'net {v}',
+monT:'Month by month',cMonth:'Month',cImp:'Imported',cExp:'Exported',cNet:'Net',cPrice:'Avg price €/MWh',cBill:'Spent on imports',cEarn:'Earned from exports',cNetBill:'Net balance',showAll:'Show all months',showLess:'Show fewer months',
+hrT:'Hour by hour, last 48 hours',hrS:'MW per border: + flowing into Kosovo, − flowing out.',cHour:'Hour',cNetMW:'Net MW',cPriceH:'Price €/MWh',cCost:'Lost − / earned +',
+tImp:'Net import {v}',tExp:'Net export {v}',tPrice:'Price {v}/MWh',tBill:'Spent on imports {v}',tEarn:'Earned from exports {v}',tNet:'Net balance {v}',
+methT:'How the numbers are made',srcT:'Sources and downloads',noData:'No data yet',noDataS:'The first automatic update fills this page. Check back once it has run.',
+foot:'rryma.info · Data: ENTSO-E Transparency Platform (CC BY 4.0 where stated). Prices and the bill are estimates.',
+meth:['Flows: ENTSO-E Transparency Platform, cross-border physical flows on Kosovo\'s borders with Albania, North Macedonia, Montenegro and Serbia, averaged to each hour (MW over one hour = MWh).',
+'Net position: flows into Kosovo minus flows out of Kosovo across all borders. Power that only passes through Kosovo cancels out, so it is not counted as an import.',
+'Prices: day-ahead price of the Kosovo bidding zone on ALPEX, as published on ENTSO-E. Where it is missing, the Hungarian (HUPX) price is used. You can switch the whole page to the Hungarian price, the usual regional benchmark.',
+'Bill: each hour of net imports × that hour\'s price, added up; exports the same way. This is an estimate: Kosovo\'s real purchases run through contracts whose prices are not public, so official customs and statistics figures will differ. Money paid for imports is shown as negative (money leaving Kosovo) and export earnings as positive.',
+'Consumption and domestic generation: ENTSO-E actual total load and actual generation for Kosovo, where published.',
+'Updates: an automatic job fetches new data every hour, so the latest hour can lag behind the clock.'],
+src:[['ENTSO-E Transparency Platform','https://transparency.entsoe.eu/'],['ALPEX – Albanian Power Exchange','https://alpex.al/'],['KOSTT – Kosovo transmission and market operator','https://www.kostt.com/'],['Kosovo Agency of Statistics – official energy statistics','https://ask.rks-gov.net/']],
+dl:'Download',dDaily:'Daily totals (JSON)',dMonthly:'Monthly totals (JSON)',dRaw:'Hourly raw data {y} (CSV)'},
+sq:{brand:'Rryma',tag:'Sa rrymë importon Kosova, dhe sa e paguajmë',loading:'Duke ngarkuar orën e fundit…',hImp:'Kosova po importon {v}',hExp:'Kosova po eksporton {v}',hBal:'Kosova është në balancë',
+subImp:'Me çmim {p} për MWh, rreth {c} po dalin nga Kosova këtë orë për të paguar importin.',subExp:'Me çmim {p} për MWh, eksporti po sjell rreth {c} në Kosovë këtë orë.',subNoP:'Ende nuk ka çmim të publikuar për këtë orë.',
+asof:'Ora {h}, {d} · ora e Kosovës',nowPrice:'Çmimi (dita në avancë)',nowCost:'Para të humbura këtë orë',nowEarn:'Para të fituara këtë orë',nowLoad:'Konsumi',nowGen:'Prodhimi vendor',nowShare:'Importi mbulon',shareV:'{v} të kërkesës',nowTom:'Nesër, çmimi mesatar',
+updated:'Të dhënat u përditësuan {t}. Shifrat e ENTSO-E për Kosovën mund të vijnë me disa orë vonesë.',
+sample:'Pamje paraprake me të dhëna shembull të shpikura – këto nuk janë shifra reale. Pasi të lidhet me ENTSO-E, faqja mbushet vetë me të dhëna reale çdo orë.',
+p24h:'24 orë',p7d:'7 ditë',p30d:'30 ditë',p90d:'90 ditë',p12m:'12 muaj',pytd:'Këtë vit',pall:'Të gjitha',
+t24h:'24 orët e fundit',t7d:'7 ditët e fundit',t30d:'30 ditët e fundit',t90d:'90 ditët e fundit',t12m:'12 muajt e fundit',tytd:'Këtë vit deri tani',tall:'Gjithçka që nga {d}',
+basis:'Çmimi bazë',bK:'Kosova (ALPEX)',bH:'Hungaria (HUPX)',
+kImp:'Importi neto',kExp:'Eksporti neto',kBill:'Shpenzuar për import (vlerësim)',kEarn:'Fituar nga eksporti (vlerësim)',kNet:'Bilanci neto (vlerësim)',kPrice:'Çmimi mesatar',kShare:'Pjesa e konsumit nga importi',kPeak:'Importi maksimal',
+vs:'{a} krahasuar me periudhën e mëparshme',vsY:'{a} krahasuar me vitin e kaluar',paid:'Importi u pagua mesatarisht {p}/MWh',ofCons:'nga {e} të konsumuara',netDef:'Të hyrat nga eksporti minus shpenzimet për import',noPeak:'Pa import neto',
+impHours:'Kosova ishte importuese neto në {a} nga {b} orë ({c}).',
+flowS:'Energjia që hyn në Kosovë (lart) ose del prej saj (poshtë), e mbledhur për të katër kufijtë.',legImp:'Hyrje në Kosovë · kosto',legExp:'Dalje nga Kosova · të hyra',flowT:'Rrjedha neto',
+uMW:'Rrjedha neto, MW për orë',uMWh:'Rrjedha neto, MWh për {g}',uGWh:'Rrjedha neto, GWh për {g}',gd:'ditë',gm:'muaj',
+priceT:'Çmimi i ditës në avancë, €/MWh',billT:'Para të humbura (−) ose të fituara (+), vlerësim, €',
+bordT:'Kufi pas kufiri',bordS:'Rrjedhat fizike në secilën linjë interkonektive. Përfshijnë edhe energjinë që kalon tranzit përmes Kosovës, prandaj shuma e tyre është më e madhe se shifrat neto më lart.',bOut:'← Dalje nga Kosova',bIn:'Hyrje në Kosovë →',bNet:'neto {v}',
+monT:'Muaj pas muaji',cMonth:'Muaji',cImp:'Importuar',cExp:'Eksportuar',cNet:'Neto',cPrice:'Çmimi mes. €/MWh',cBill:'Shpenzuar për import',cEarn:'Fituar nga eksporti',cNetBill:'Bilanci neto',showAll:'Shfaq të gjithë muajt',showLess:'Shfaq më pak muaj',
+hrT:'Orë pas ore, 48 orët e fundit',hrS:'MW për kufi: + hyn në Kosovë, − del nga Kosova.',cHour:'Ora',cNetMW:'Neto MW',cPriceH:'Çmimi €/MWh',cCost:'Humbur − / fituar +',
+tImp:'Import neto {v}',tExp:'Eksport neto {v}',tPrice:'Çmimi {v}/MWh',tBill:'Shpenzuar për import {v}',tEarn:'Fituar nga eksporti {v}',tNet:'Bilanci neto {v}',
+methT:'Si llogariten shifrat',srcT:'Burimet dhe shkarkimet',noData:'Ende pa të dhëna',noDataS:'Përditësimi i parë automatik e mbush këtë faqe. Kthehuni pasi të ketë përfunduar.',
+foot:'rryma.info · Të dhënat: Platforma e Transparencës ENTSO-E (CC BY 4.0 ku është shënuar). Çmimet dhe kostoja janë vlerësime.',
+meth:['Rrjedhat: Platforma e Transparencës ENTSO-E, rrjedhat fizike ndërkufitare në kufijtë e Kosovës me Shqipërinë, Maqedoninë e Veriut, Malin e Zi dhe Serbinë, mesatarizuar për çdo orë (MW gjatë një ore = MWh).',
+'Pozicioni neto: rrjedhat që hyjnë në Kosovë minus ato që dalin, për të gjithë kufijtë. Energjia që vetëm kalon tranzit përmes Kosovës anulohet, prandaj nuk llogaritet si import.',
+'Çmimet: çmimi i ditës në avancë i zonës së ofertimit të Kosovës në ALPEX, siç publikohet në ENTSO-E. Kur mungon, përdoret çmimi i Hungarisë (HUPX). Mund ta kaloni gjithë faqen në çmimin hungarez, pikën e zakonshme të referencës në rajon.',
+'Kostoja: çdo orë importi neto × çmimi i asaj ore, të mbledhura; eksporti po ashtu. Kjo është vlerësim: blerjet reale të Kosovës bëhen me kontrata çmimet e të cilave nuk janë publike, prandaj shifrat zyrtare të doganës dhe statistikave do të ndryshojnë. Paratë e paguara për import shfaqen negative (para që dalin nga Kosova), ndërsa të hyrat nga eksporti pozitive.',
+'Konsumi dhe prodhimi vendor: ngarkesa totale aktuale dhe prodhimi aktual i Kosovës nga ENTSO-E, kur publikohen.',
+'Përditësimet: një proces automatik merr të dhëna të reja çdo orë, prandaj ora e fundit mund të jetë pak me vonesë.'],
+src:[['Platforma e Transparencës ENTSO-E','https://transparency.entsoe.eu/'],['ALPEX – Bursa Shqiptare e Energjisë','https://alpex.al/'],['KOSTT – Operatori i Sistemit, Transmisionit dhe Tregut','https://www.kostt.com/'],['Agjencia e Statistikave të Kosovës – statistikat zyrtare të energjisë','https://ask.rks-gov.net/']],
+dl:'Shkarko',dDaily:'Totalet ditore (JSON)',dMonthly:'Totalet mujore (JSON)',dRaw:'Të dhënat orare {y} (CSV)'}};
+const NM={en:{al:'Albania',mk:'North Macedonia',me:'Montenegro',rs:'Serbia'},sq:{al:'Shqipëria',mk:'Maqedonia e Veriut',me:'Mali i Zi',rs:'Serbia'}};
+const SH={en:{al:'Albania',mk:'N. Macedonia',me:'Montenegro',rs:'Serbia'},sq:{al:'Shqipëria',mk:'Maqedonia V.',me:'Mali i Zi',rs:'Serbia'}};
+const PER={'24h':['h',24],'7d':['h',168],'30d':['d',30],'90d':['d',90],'12m':['d',365],'ytd':['d',0],'all':['m',0]};
+const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const S={lang:mem('kp-lang')||((navigator.language||'').slice(0,2)==='sq'?'sq':'en'),period:mem('kp-period')||'30d',basis:mem('kp-basis')||'k',allMonths:false};
+if(!PER[S.period])S.period='30d';
+let D=null,loading=true;
+
+const t=(k,o={})=>String(T[S.lang][k]??T.en[k]).replace(/\{(\w)\}/g,(_,x)=>o[x]??'');
+const loc=()=>S.lang==='sq'?'sq-AL':'en-GB';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ok=v=>v!=null&&!Number.isNaN(v);
+const nf=(v,d=0)=>ok(v)?new Intl.NumberFormat(loc(),{maximumFractionDigits:d,minimumFractionDigits:d}).format(v):'–';
+const eur=(v,c=true)=>{if(!ok(v))return'–';const big=c&&Math.abs(v)>=1e5;return new Intl.NumberFormat(loc(),{style:'currency',currency:'EUR',notation:big?'compact':'standard',maximumFractionDigits:big?(Math.abs(v)>=1e7?0:1):0}).format(v)};
+const en=m=>!ok(m)?'–':Math.abs(m)>=1000?nf(m/1000,Math.abs(m)>=1e5?0:1)+' GWh':nf(m)+' MWh';
+const sm=(v,c=true)=>!ok(v)?'–':(v<0?'−':v>0?'+':'')+eur(Math.abs(v),c);
+const mw=v=>nf(v)+' MW';
+const pct=v=>ok(v)?nf(v*100,0)+'%':'–';
+const df=(d,o)=>new Intl.DateTimeFormat(loc(),{timeZone:'Europe/Belgrade',...o}).format(d);
+const hh=d=>df(d,{hour:'2-digit',minute:'2-digit',hour12:false});
+const dayD=s=>new Date(s+'T12:00:00Z');
+
+function rows(j){return j.rows.map(r=>Object.fromEntries(j.fields.map((f,i)=>[f,r[i]])))}
+function price(h){return S.basis==='h'?h.ph:(h.px??h.ph)}
+function hb(h){const p=price(h),n=h.net,imp=ok(n)?Math.max(n,0):null,exp=ok(n)?Math.max(-n,0):null;
+  return{t:h.t,g:'h',net:n,imp,exp,cost:ok(n)&&ok(p)?imp*p:null,rev:ok(n)&&ok(p)?exp*p:null,p,np:ok(p)?1:0,load:h.load,nl:ok(h.load)?1:0,gen:h.gen,ng:ok(h.gen)?1:0,
+  n:ok(n)?1:0,hi:n>0?1:0,pmax:n,b:Object.fromEntries(BS.map(k=>[k,[h[k+'_in'],h[k+'_out']]]))}}
+function ab(r,g){const H=S.basis==='h';
+  return{t:dayD(g==='d'?r.d:r.m+'-15'),key:g==='d'?r.d:r.m,g,net:r.n?r.imp-r.exp:null,imp:r.n?r.imp:null,exp:r.n?r.exp:null,cost:r.n?(H?r.cost_h:r.cost_k):null,rev:r.n?(H?r.rev_h:r.rev_k):null,
+  p:H?r.ph:r.pk,np:H?r.nph:r.npk,load:r.load,nl:r.nl,gen:r.gen,ng:r.ng,n:r.n,hi:r.hi,pmax:r.pmax,b:Object.fromEntries(BS.map(k=>[k,[r[k+'_in'],r[k+'_out']]]))}}
+function tot(bs){const a={imp:0,exp:0,cost:0,rev:0,ps:0,np:0,load:0,nl:0,gen:0,ng:0,n:0,hi:0,pmax:null,pb:null,b:{}};BS.forEach(k=>a.b[k]=[0,0]);
+  for(const x of bs){if(x.n){a.imp+=x.imp;a.exp+=x.exp;a.cost+=x.cost||0;a.rev+=x.rev||0;a.n+=x.n;a.hi+=x.hi||0;BS.forEach(k=>{a.b[k][0]+=x.b[k][0]||0;a.b[k][1]+=x.b[k][1]||0});
+    if(ok(x.pmax)&&(a.pmax==null||x.pmax>a.pmax)){a.pmax=x.pmax;a.pb=x}}
+    if(ok(x.p)&&x.np){a.ps+=x.p*x.np;a.np+=x.np}if(x.nl){a.load+=x.load;a.nl+=x.nl}if(x.ng){a.gen+=x.gen;a.ng+=x.ng}}
+  a.p=a.np?a.ps/a.np:null;a.pImp=a.imp?a.cost/a.imp:null;return a}
+
+function period(){const[g,n]=PER[S.period];
+  if(g==='h'){const hs=D.hours.filter(h=>ok(h.net)),c=hs.slice(-n),p=hs.slice(-2*n,-n);return{g,cur:c.map(hb),prev:p.length===n?p.map(hb):null}}
+  const ds=D.days.filter(d=>d.n>0);if(!ds.length)return{g,cur:[],prev:null};
+  if(S.period==='ytd'){const y=ds.at(-1).d.slice(0,4),md=ds.at(-1).d.slice(5),c=ds.filter(d=>d.d.startsWith(y)),p=ds.filter(d=>d.d.startsWith(String(y-1))&&d.d.slice(5)<=md);
+    return{g,cur:c.map(x=>ab(x,'d')),prev:p.length>=c.length*.9?p.map(x=>ab(x,'d')):null,ly:true}}
+  if(g==='d'){const c=ds.slice(-n),p=ds.slice(-2*n,-n);return{g,cur:c.map(x=>ab(x,'d')),prev:p.length===n?p.map(x=>ab(x,'d')):null}}
+  return{g:'m',cur:D.months.filter(m=>m.n>0).map(x=>ab(x,'m')),prev:null}}
+const lab=(b,short)=>b.g==='h'&&short==='w'?df(b.t,{weekday:'short'})+' '+hh(b.t):b.g==='h'?(short&&df(b.t,{hour:'numeric',hour12:false})!=='00'?hh(b.t):df(b.t,{day:'numeric',month:'short'})+' '+hh(b.t)):b.g==='d'?df(b.t,{day:'numeric',month:'short',...(short?{}:{year:'numeric'})}):df(b.t,{month:'short',year:short?'2-digit':'numeric'});
+
+/* ---------- charts ---------- */
+const r1=n=>Math.round(n*10)/10;
+function ticks(lo,hi,n){const sp=(hi-lo)||Math.abs(hi)||1,raw=sp/n,p=10**Math.floor(Math.log10(raw)),e=raw/p,st=(e>=7.5?10:e>=3.5?5:e>=1.5?2:1)*p,a=Math.floor(lo/st),b=Math.ceil(hi/st),o=[];for(let i=a;i<=b;i++)o.push(i*st);return o}
+function barPath(x,w,y0,y1,r){const u=y1<y0,s=u?1:-1;return`M${r1(x)},${r1(y0)}V${r1(y1+s*r)}Q${r1(x)},${r1(y1)} ${r1(x+r)},${r1(y1)}H${r1(x+w-r)}Q${r1(x+w)},${r1(y1)} ${r1(x+w)},${r1(y1+s*r)}V${r1(y0)}Z`}
+function axes(W,H,m,tk,y,fmt,items,sl){let s='';for(const v of tk)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${r1(y(v))}" y2="${r1(y(v))}" class="${v===0?'base':'grid'}"/><text x="${m.l-6}" y="${r1(y(v)+4)}" class="yl">${esc(fmt(v))}</text>`;
+  const n=W<520?3:6,ix=[...new Set(Array.from({length:Math.min(n,items.length)},(_,k)=>Math.round(k*(items.length-1)/Math.max(1,Math.min(n,items.length)-1))))];
+  ix.forEach((i,k)=>{s+=`<text x="${r1(m.l+(i+.5)*sl)}" y="${H-6}" class="xl" text-anchor="${ix.length>1&&k===0?'start':k===ix.length-1&&ix.length>1?'end':'middle'}">${esc(items[i].lab)}</text>`});return s}
+function hover(fig,items,m,sl,mark){const svg=fig.querySelector('svg'),tip=fig.querySelector('.tip');
+  const hide=()=>{tip.hidden=true;mark(-1)};
+  const move=e=>{const rc=svg.getBoundingClientRect(),i=Math.floor((e.clientX-rc.left-m.l)/sl);if(i<0||i>=items.length||!items[i].tip){hide();return}
+    const cx=mark(i);tip.replaceChildren(...items[i].tip.map((s,k)=>{const d=document.createElement(k?'span':'b');d.textContent=s;return d}));tip.hidden=false;
+    const w=tip.offsetWidth;let x=cx+14;if(x+w>rc.width)x=cx-14-w;tip.style.left=Math.max(0,x)+'px';tip.style.top=(m.t+4)+'px'};
+  svg.onpointermove=move;svg.onpointerdown=move;svg.onpointerleave=hide}
+function frame(fig,items,lo,hi,fmt){const W=fig.clientWidth,H=fig.clientHeight,m={l:W<520?46:62,r:6,t:10,b:26};
+  const tk=ticks(lo,hi,W<520?3:4),a=tk[0],b=tk.at(-1),ih=H-m.t-m.b,y=v=>m.t+(b-v)/(b-a||1)*ih,sl=(W-m.l-m.r)/Math.max(1,items.length);
+  return{W,H,m,tk,y,sl,ih,grid:axes(W,H,m,tk,y,fmt,items,sl)}}
+function bars(fig,items,fmt,inv){fig._draw=()=>{const svg=fig.querySelector('svg');if(!fig.clientWidth)return;const vs=items.map(d=>d.v).filter(ok);if(!vs.length){svg.innerHTML='';return}
+  const F=frame(fig,items,Math.min(0,...vs),Math.max(0,...vs),fmt),{m,y,sl}=F,y0=y(0),gap=sl>=8?Math.max(2,sl*.22):sl>=3?1:0,bw=Math.max(.7,sl-gap);let s='';
+  items.forEach((d,i)=>{if(!ok(d.v)||!d.v)return;const x=m.l+i*sl+gap/2,yt=y(d.v),r=Math.min(4,bw/2,Math.abs(yt-y0));s+=`<path d="${barPath(x,bw,y0,yt,r)}" fill="var(${(d.v>0)!==!!inv?'--imp':'--exp'})"/>`});
+  svg.innerHTML=F.grid+s+`<rect class="hl" x="0" y="${m.t}" width="0" height="${r1(F.ih)}"/>`;const hl=svg.querySelector('.hl');
+  hover(fig,items,m,sl,i=>{hl.setAttribute('width',i<0?0:r1(sl));hl.setAttribute('x',r1(m.l+i*sl));return m.l+(i+.5)*sl})};fig._draw()}
+function lines(fig,items,fmt){fig._draw=()=>{const svg=fig.querySelector('svg');if(!fig.clientWidth)return;const vs=items.map(d=>d.v).filter(ok);if(!vs.length){svg.innerHTML='';return}
+  const lo=Math.min(...vs),hi=Math.max(...vs),pad=(hi-lo)*.08||5,F=frame(fig,items,Math.min(lo-pad,lo<0?lo:Math.max(0,lo-pad)),hi+pad,fmt),{m,y,sl}=F;let d='',pen=false;
+  items.forEach((it,i)=>{if(!ok(it.v)){pen=false;return}const x=r1(m.l+(i+.5)*sl);d+=(pen?'L':'M')+x+','+r1(y(it.v));pen=true});
+  const one=vs.length===1?items.findIndex(it=>ok(it.v)):-1;
+  svg.innerHTML=F.grid+`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`+(one>=0?`<circle cx="${r1(m.l+(one+.5)*sl)}" cy="${r1(y(items[one].v))}" r="4" fill="var(--ink)"/>`:'')+
+    `<line class="cx" x1="0" x2="0" y1="${m.t}" y2="${r1(m.t+F.ih)}" style="display:none"/><circle class="dot" r="5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2" style="display:none"/>`;
+  const cx=svg.querySelector('.cx'),dot=svg.querySelector('.dot');
+  hover(fig,items,m,sl,i=>{const x=m.l+(i+.5)*sl,v=i>=0&&items[i].v;cx.style.display=dot.style.display=i<0?'none':'';if(i<0)return 0;cx.setAttribute('x1',r1(x));cx.setAttribute('x2',r1(x));
+    if(ok(v)){dot.setAttribute('cx',r1(x));dot.setAttribute('cy',r1(y(v)))}else dot.style.display='none';return x})};fig._draw()}
+
+/* ---------- the border board ---------- */
+function board(h){const fig=$('#board');fig._draw=()=>{const svg=fig.querySelector('svg'),W=fig.clientWidth,H=fig.clientHeight;if(!W)return;
+  const cx=W/2,cy=H/2,R=Math.min(W,H)*.17,P={me:[.17,.15],rs:[.83,.15],al:[.17,.85],mk:[.83,.85]};
+  const fl=BS.map(k=>{const i=h&&h[k+'_in'],o=h&&h[k+'_out'];return{k,f:ok(i)&&ok(o)?i-o:null}}),mx=Math.max(250,...fl.map(x=>Math.abs(x.f||0)));let L='',N='',A='';
+  for(const{k,f}of fl){const px=P[k][0]*W,py=P[k][1]*H,dx=cx-px,dy=cy-py,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,ex=cx-ux*R,ey=cy-uy*R;
+    const col=!ok(f)?'var(--mut)':f>=0?'var(--imp)':'var(--exp)',w=ok(f)?2.5+9*Math.abs(f)/mx:1.5;
+    L+=`<line x1="${r1(px)}" y1="${r1(py)}" x2="${r1(ex)}" y2="${r1(ey)}" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round"${ok(f)?'':' stroke-dasharray="4 6"'}/>`;
+    if(ok(f)&&Math.abs(f)>=1){const s=f>=0?1:-1,ax=cx-ux*(R+16),ay=cy-uy*(R+16),an=Math.atan2(uy*s,ux*s),z=9+w*.7,pt=a=>`${r1(ax+Math.cos(an+a)*z)},${r1(ay+Math.sin(an+a)*z)}`;
+      A+=`<polygon points="${pt(0)} ${pt(2.45)} ${pt(-2.45)}" fill="${col}"/>`}
+    const lx=px+dx*.45,ly=py+dy*.45,txt=ok(f)?(f>=0?'+':'−')+nf(Math.abs(f))+' MW':'–',tw=txt.length*7.4+18;
+    A+=`<rect x="${r1(lx-tw/2)}" y="${r1(ly-12)}" width="${r1(tw)}" height="24" rx="12" fill="var(--band)" stroke="${col}"/><text class="pl" x="${r1(lx)}" y="${r1(ly+4.5)}" text-anchor="middle">${esc(txt)}</text>`;
+    const nm=SH[S.lang][k],nw=nm.length*7.6+24,nx=Math.min(Math.max(px,nw/2+2),W-nw/2-2);
+    N+=`<rect x="${r1(nx-nw/2)}" y="${r1(py-15)}" width="${r1(nw)}" height="30" rx="6" fill="#1c2640" stroke="#3a4766"/><text class="nm" x="${r1(nx)}" y="${r1(py+4.5)}" text-anchor="middle">${esc(nm)}</text>`}
+  const net=h&&h.net,nt=ok(net)?(net>=0?'+':'−')+nf(Math.abs(net))+' MW':'–';
+  N+=`<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(R)}" fill="#1b2744" stroke="var(--gold)" stroke-width="3"/><text x="${r1(cx)}" y="${r1(cy-R*.22)}" text-anchor="middle" style="font-size:14px;font-weight:600;fill:var(--gold)">Kosova</text>`+
+    `<text x="${r1(cx)}" y="${r1(cy+R*.2)}" text-anchor="middle" style="font-size:${R>60?22:18}px;font-weight:800">${esc(nt)}</text><text x="${r1(cx)}" y="${r1(cy+R*.2+17)}" text-anchor="middle" style="font-size:12px;fill:var(--mut)">${esc(S.lang==='sq'?'neto':'net')}</text>`;
+  svg.innerHTML=L+N+A};fig._draw()}
+
+/* ---------- render ---------- */
+function kpi(c,label,val,sub){return`<div class="kpi ${c}"><h3>${esc(label)}</h3><span class="num">${esc(val)}</span><p>${esc(sub||'')}</p></div>`}
+function delta(a,b,ly){if(!ok(a)||!ok(b)||!b)return'';const d=(a-b)/Math.abs(b);return t(ly?'vsY':'vs',{a:(d>=0?'↑ ':'↓ ')+nf(Math.abs(d)*100,0)+'%'})}
+function render(){
+  document.documentElement.lang=S.lang;
+  document.querySelectorAll('[data-t]').forEach(el=>{const v=T[S.lang][el.dataset.t];if(typeof v==='string')el.textContent=v});
+  document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===S.lang));
+  $('#periods').innerHTML=Object.keys(PER).map(k=>`<button data-p="${k}" aria-pressed="${k===S.period}">${esc(t('p'+k))}</button>`).join('');
+  document.querySelectorAll('#basis button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===S.basis));
+  $('#meth').innerHTML=T[S.lang].meth.map(x=>`<li>${esc(x)}</li>`).join('');
+  const dl=D&&D.meta?[[t('dDaily'),'data/daily.json'],[t('dMonthly'),'data/monthly.json'],...(D.meta.raw_files||[]).map(f=>[t('dRaw',{y:f.slice(4,8)}),'data/'+f])]:[];
+  $('#src').innerHTML=T[S.lang].src.map(([n,u])=>`<li><a href="${esc(u)}" rel="noopener">${esc(n)}</a></li>`).join('')+dl.map(([n,u])=>`<li>${esc(t('dl'))}: <a href="${esc(u)}">${esc(n)}</a></li>`).join('');
+  if(loading)return;
+  if(!D||!D.hours.some(h=>ok(h.net))){$('#hl').textContent=t('noData');$('#sub').textContent=t('noDataS');board(null);return}
+  renderNow();renderPeriod();renderMonths();renderHours();
+}
+function renderNow(){
+  const fl=D.hours.filter(h=>ok(h.net)),h=fl.at(-1),p=price(h),net=h.net;
+  const end=new Date(h.t.getTime()+36e5);
+  $('#asof').textContent=t('asof',{h:hh(h.t)+'–'+hh(end),d:df(h.t,{weekday:'short',day:'numeric',month:'short'})});
+  $('#hl').textContent=Math.abs(net)<5?t('hBal'):t(net>0?'hImp':'hExp',{v:mw(Math.abs(net))});
+  $('#sub').textContent=!ok(p)?t('subNoP'):t(net>=0?'subImp':'subExp',{p:eur(p),c:eur(Math.abs(net)*p)});
+  const tom=df(new Date(h.t.getTime()+864e5),{year:'numeric',month:'2-digit',day:'2-digit'}),th=D.hours.filter(x=>df(x.t,{year:'numeric',month:'2-digit',day:'2-digit'})===tom&&ok(price(x)));
+  const items=[[t('nowPrice'),ok(p)?eur(p)+'/MWh':'–'],[t(net>=0?'nowCost':'nowEarn'),ok(p)?sm(-net*p):'–']];
+  if(ok(h.load))items.push([t('nowLoad'),mw(h.load)]);if(ok(h.gen))items.push([t('nowGen'),mw(h.gen)]);
+  if(ok(h.load)&&h.load>0&&net>0)items.push([t('nowShare'),t('shareV',{v:pct(net/h.load)})]);
+  if(th.length>=20)items.push([t('nowTom'),eur(th.reduce((s,x)=>s+price(x),0)/th.length)+'/MWh']);
+  $('#now').innerHTML=items.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('');
+  $('#upd').textContent=t('updated',{t:df(new Date(D.meta.generated),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})});
+  board(h);
+}
+function renderPeriod(){
+  const P=period(),c=P.cur;if(!c.length)return;const a=tot(c),b=P.prev?tot(P.prev):null;
+  $('#perTitle').textContent=t('t'+S.period,{d:df(c[0].t,{month:'long',year:'numeric'})});
+  const first=c[0],last=c.at(-1),rng=P.g==='h'?lab(first)+' – '+lab(last):lab(first)+' – '+lab(last);
+  $('#perSub').textContent=rng+' · '+t('impHours',{a:nf(a.hi),b:nf(a.n),c:pct(a.n?a.hi/a.n:null)});
+  const k=[kpi('imp',t('kImp'),en(a.imp),b?delta(a.imp,b.imp,P.ly):''),kpi('exp',t('kExp'),en(a.exp),b?delta(a.exp,b.exp,P.ly):''),
+    kpi('imp',t('kBill'),sm(-a.cost),b?delta(a.cost,b.cost,P.ly):''),kpi('exp',t('kEarn'),sm(a.rev),b?delta(a.rev,b.rev,P.ly):''),
+    kpi('',t('kNet'),sm(a.rev-a.cost),t('netDef')),kpi('',t('kPrice'),eur(a.p)+'/MWh',a.pImp?t('paid',{p:eur(a.pImp)}):'')];
+  if(a.nl)k.push(kpi('',t('kShare'),pct(a.load?a.imp/a.load:null),t('ofCons',{e:en(a.load)})));
+  k.push(kpi('',t('kPeak'),ok(a.pmax)&&a.pmax>0?mw(a.pmax):'–',ok(a.pmax)&&a.pmax>0?(a.pb.g==='h'?lab(a.pb):lab(a.pb)):t('noPeak')));
+  $('#kpis').innerHTML=k.join('');
+  $('#flowS').textContent=t('flowS');
+  const big=Math.max(...c.map(x=>Math.abs(x.net||0)))>=1e4,dv=P.g==='h'?1:big?1000:1,g=t(P.g==='d'?'gd':'gm');
+  $('#flowU').textContent=P.g==='h'?t('uMW'):t(big?'uGWh':'uMWh',{g});
+  const fu=v=>P.g==='h'?mw(v):en(v);
+  const sl=P.g==='h'&&c.length>30?'w':true;
+  bars($('#fFlow'),c.map(x=>({v:ok(x.net)?x.net/dv:null,lab:lab(x,sl),tip:[lab(x),ok(x.net)?t(x.net>=0?'tImp':'tExp',{v:fu(Math.abs(x.net))}):'–',...(P.g!=='h'&&ok(x.imp)?[t('tImp',{v:en(x.imp)}),t('tExp',{v:en(x.exp)})]:[])]})),v=>nf(v,Math.abs(v)<10&&v%1?1:0));
+  lines($('#fPrice'),c.map(x=>({v:x.p,lab:lab(x,sl),tip:[lab(x),t('tPrice',{v:eur(x.p)})]})),v=>nf(v));
+  const bigE=Math.max(...c.map(x=>Math.abs((x.cost||0)-(x.rev||0))))>=1e6;
+  bars($('#fBill'),c.map(x=>({v:ok(x.cost)?(x.rev-x.cost)/(bigE?1e6:1e3):null,lab:lab(x,sl),tip:[lab(x),t('tNet',{v:sm(x.rev-x.cost)}),t('tBill',{v:sm(-x.cost)}),t('tEarn',{v:sm(x.rev)})]})),v=>v?(v<0?'−':'+')+nf(Math.abs(v),v%1?1:0)+(bigE?'M':'k'):'0',true);
+  const mx=Math.max(1,...BS.flatMap(k=>a.b[k]));
+  $('#brows').innerHTML=`<div class="brow bhead"><span></span><span class="out">${esc(t('bOut'))}</span><span class="in">${esc(t('bIn'))}</span></div>`+BS.map(k=>{const[i,o]=a.b[k];
+    return`<div class="brow"><div class="nm">${esc(NM[S.lang][k])}<small>${esc(t('bNet',{v:(i-o>=0?'+':'−')+en(Math.abs(i-o))}))}</small></div>
+    <div class="bb out" style="--w:${(o/mx).toFixed(3)}"><i></i><span>${esc(en(o))}</span></div><div class="bb in" style="--w:${(i/mx).toFixed(3)}"><i></i><span>${esc(en(i))}</span></div></div>`}).join('');
+}
+function renderMonths(){
+  const ms=D.months.filter(m=>m.n>0).map(x=>ab(x,'m')).reverse(),show=S.allMonths?ms:ms.slice(0,24);
+  const gw=v=>ok(v)?nf(v/1000,1):'–';
+  $('#tMon').innerHTML=`<thead><tr><th>${esc(t('cMonth'))}</th><th>${esc(t('cImp'))}<br>GWh</th><th>${esc(t('cExp'))}<br>GWh</th><th>${esc(t('cNet'))}<br>GWh</th><th>${esc(t('cPrice'))}</th><th>${esc(t('cBill'))}</th><th>${esc(t('cEarn'))}</th><th>${esc(t('cNetBill'))}</th></tr></thead><tbody>`+
+    show.map(m=>`<tr><td>${esc(df(m.t,{month:'long',year:'numeric'}))}</td><td>${gw(m.imp)}</td><td>${gw(m.exp)}</td><td>${gw(m.net)}</td><td>${nf(m.p,1)}</td><td>${esc(sm(-m.cost,false))}</td><td>${esc(sm(m.rev,false))}</td><td>${esc(sm(m.rev-m.cost,false))}</td></tr>`).join('')+'</tbody>';
+  const btn=$('#moreMon');btn.hidden=ms.length<=24;btn.textContent=t(S.allMonths?'showLess':'showAll');
+}
+function renderHours(){
+  const hs=D.hours.filter(h=>ok(h.net)).slice(-48).reverse(),sg=v=>ok(v)?(v>0?'+':v<0?'−':'')+nf(Math.abs(v)):'–';
+  $('#tHr').innerHTML=`<thead><tr><th>${esc(t('cHour'))}</th>${BS.map(k=>`<th>${esc(SH[S.lang][k])}</th>`).join('')}<th>${esc(t('cNetMW'))}</th><th>${esc(t('cPriceH'))}</th><th>${esc(t('cCost'))}</th></tr></thead><tbody>`+
+    hs.map(h=>{const p=price(h),c=ok(p)?h.net*p:null;return`<tr><td>${esc(df(h.t,{day:'numeric',month:'short'})+' '+hh(h.t))}</td>${BS.map(k=>`<td>${sg(ok(h[k+'_in'])&&ok(h[k+'_out'])?h[k+'_in']-h[k+'_out']:null)}</td>`).join('')}
+    <td><b>${sg(h.net)}</b></td><td>${nf(p,1)}</td><td>${esc(sm(ok(c)?-c:null,false))}</td></tr>`}).join('')+'</tbody>';
+}
+
+/* ---------- events and start ---------- */
+const ro=new ResizeObserver(es=>es.forEach(e=>e.target._draw&&e.target._draw()));
+['#board','#fFlow','#fPrice','#fBill'].forEach(s=>ro.observe($(s)));
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.l){S.lang=b.dataset.l;mem('kp-lang',S.lang);render()}
+  else if(b.dataset.p){S.period=b.dataset.p;mem('kp-period',S.period);render()}
+  else if(b.dataset.b){S.basis=b.dataset.b;mem('kp-basis',S.basis);render()}
+  else if(b.id==='moreMon'){S.allMonths=!S.allMonths;renderMonths()}});
+const get=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(u);return r.json()});
+Promise.all(['meta','recent','daily','monthly'].map(n=>get(`data/${n}.json`))).then(([meta,rec,day,mon])=>{
+  D={meta,hours:rows(rec).map(h=>({...h,t:new Date(h.t)})),days:rows(day),months:rows(mon)};
+  loading=false;$('#sample').hidden=!meta.sample;render();
+}).catch(()=>{D=null;loading=false;render()});
+render();
+}
+</script>
+</body>
+</html>
