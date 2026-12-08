@@ -13,6 +13,10 @@ What it collects (all hourly, Kosovo bidding zone 10Y1001C--00100H):
 
 Raw data lives in data/raw/<year>.csv (UTC hours). Derived files:
   data/meta.json, data/recent.json (last 90 days, hourly), data/daily.json, data/monthly.json
+
+Each run stops starting new requests after --max-minutes (default 50), saves what it has,
+and writes data/progress.json. The next run carries on from there, so a long history
+download is spread over several hourly runs instead of hitting the workflow's time limit.
 """
 import argparse
 import csv
@@ -43,15 +47,23 @@ UTC = timezone.utc
 DEFAULT_START = "2024-01-01"
 RECENT_DAYS = 90
 RES_MIN = {"PT15M": 15, "PT30M": 30, "PT60M": 60}
+CHUNK_DAYS = 92          # ENTSO-E allows up to one year per request; 92 days keeps responses small
+DEADLINE = None          # time.monotonic() value after which no new request is started
+
+
+class OutOfTime(Exception):
+    """Raised when this run's time budget is used up."""
 
 
 # ---------------------------------------------------------------- ENTSO-E access
 def entsoe_get(session, token, params):
     """GET one document. Returns XML text, or None when ENTSO-E has no data."""
     query = dict(params, securityToken=token)
-    for attempt in range(5):
+    for attempt in range(4):
+        if DEADLINE is not None and time.monotonic() > DEADLINE:
+            raise OutOfTime()
         try:
-            r = session.get(API, params=query, timeout=90)
+            r = session.get(API, params=query, timeout=(15, 60))
         except Exception as exc:  # network hiccup
             print(f"    network error ({exc}); retrying")
             time.sleep(5 * (attempt + 1))
@@ -362,7 +374,12 @@ def main():
     ap.add_argument("--since", help="fetch from this date (YYYY-MM-DD) instead of the last 3 days")
     ap.add_argument("--out", default="data", help="output folder (default: data)")
     ap.add_argument("--sample", action="store_true", help="write invented sample data instead of fetching")
+    ap.add_argument("--max-minutes", type=float, default=50,
+                    help="stop starting new requests after this many minutes (default 50); the next run continues")
     args = ap.parse_args()
+    global DEADLINE
+    started = time.monotonic()
+    DEADLINE = started + args.max_minutes * 60
 
     root = Path(__file__).resolve().parent.parent
     out_dir = (root / args.out) if not Path(args.out).is_absolute() else Path(args.out)
@@ -383,9 +400,21 @@ def main():
     import requests  # only needed for real fetching
 
     store = load_store(raw_dir)
+    progress_file = out_dir / "progress.json"
+    fetched_until = None
+    if progress_file.exists():
+        try:
+            fetched_until = datetime.fromisoformat(
+                json.loads(progress_file.read_text())["fetched_until"].replace("Z", "+00:00"))
+        except (ValueError, KeyError, TypeError):
+            print("progress.json is unreadable - ignoring it")
     flow_keys = [k for k in store if store[k].get("al_in") is not None or store[k].get("mk_in") is not None]
     if args.since:
         start = datetime.fromisoformat(args.since).replace(tzinfo=UTC)
+    elif fetched_until is not None:
+        start = min(fetched_until, now) - timedelta(days=3)
+        if fetched_until < now - timedelta(days=4):
+            print(f"Continuing the history download from {fetched_until:%Y-%m-%d}.")
     elif flow_keys or store:
         resume = max(flow_keys) if flow_keys else max(store)
         start = min(datetime.fromisoformat(resume.replace("Z", "+00:00")), now) - timedelta(days=3)
@@ -400,17 +429,29 @@ def main():
     session.headers["User-Agent"] = "rryma.info (github actions)"
     total = 0
     chunk_start = start
+    done_until = None  # end of the last window fetched completely in this run
     while chunk_start < end:
-        chunk_end = min(chunk_start + timedelta(days=31), end)
-        print(f"Fetching {chunk_start:%Y-%m-%d} -> {chunk_end:%Y-%m-%d}")
-        cols = fetch_window(session, token, chunk_start, chunk_end)
+        chunk_end = min(chunk_start + timedelta(days=CHUNK_DAYS), end)
+        print(f"Fetching {chunk_start:%Y-%m-%d} -> {chunk_end:%Y-%m-%d}", flush=True)
+        t0 = time.monotonic()
+        try:
+            cols = fetch_window(session, token, chunk_start, chunk_end)
+        except OutOfTime:
+            print(f"    time budget of {args.max_minutes:g} minutes used up - saving what we have; "
+                  "the next run continues from here")
+            break
         counts = {f: len(v) for f, v in cols.items() if v}
-        print(f"    hours received: {counts or 'none'}")
+        print(f"    hours received: {counts or 'none'}  ({time.monotonic() - t0:.0f} s)", flush=True)
         total += merge(store, cols)
+        done_until = chunk_end
         chunk_start = chunk_end
     print(f"{total} values new or changed")
     save_store(store, raw_dir)
+    if done_until is not None:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        progress_file.write_text(json.dumps({"fetched_until": hkey(done_until)}) + "\n")
     build(store, out_dir)
+    print(f"Finished in {(time.monotonic() - started) / 60:.1f} minutes")
 
 
 if __name__ == "__main__":
